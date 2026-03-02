@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Homework To Do List</title>
+
+<style>
+body{
+    font-family: Arial;
+    background:#dff6ff; /* أزرق فاتح */
+    margin:0;
+    text-align:center;
+}
+
+/* Notification */
+.notification{
+    position:fixed;
+    top:20px;
+    left:50%;
+    transform:translateX(-50%);
+    background:#00b4ff;
+    color:white;
+    padding:15px 25px;
+    border-radius:30px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.3);
+    display:none;
+    font-weight:bold;
+    animation:slideDown 0.4s ease;
+}
+
+/* Animation */
+@keyframes slideDown{
+    from{ top:-50px; opacity:0; }
+    to{ top:20px; opacity:1; }
+}
+
+.login{
+    margin-top:120px;
+}
+
+input, select{
+    padding:10px;
+    margin:5px;
+    border-radius:10px;
+    border:1px solid #00b4ff;
+}
+
+button{
+    padding:10px 15px;
+    border:none;
+    border-radius:10px;
+    background:#00b4ff;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#0090cc;
+}
+
+/* Pages */
+.page{
+    display:none;
+    padding:20px;
+}
+
+.green-box{
+    background:#b6ffb3; /* أخضر للواجب */
+    margin:15px;
+    padding:15px;
+    border-radius:15px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.2);
+}
+
+.done{
+    text-decoration:line-through;
+    opacity:0.6;
+}
+
+#pointsDisplay{
+    font-size:18px;
+    font-weight:bold;
+    color:#0077cc;
+    margin-bottom:10px;
+}
+</style>
+</head>
+<body>
+
+<!-- Notification -->
+<div id="notification" class="notification">
+    ✅ تم إضافة واجب
+</div>
+
+<!-- Login Page -->
+<div id="loginPage" class="login">
+    <h2>🔐 تسجيل الدخول</h2>
+    <input type="text" id="username" placeholder="اكتب اسمك">
+    <br>
+    <button onclick="login()">دخول</button>
+</div>
+
+<!-- Add Homework Page -->
+<div id="addPage" class="page">
+    <div id="pointsDisplay">💙 نقاطك: 0</div>
+    <h2>➕ إضافة واجب</h2>
+
+    <input type="text" id="taskInput" placeholder="اكتب الواجب">
+    <input type="date" id="dateInput">
+    <select id="subjectInput">
+        <option>رياضيات</option>
+        <option>عربي</option>
+        <option>انجليزي</option>
+        <option>علوم</option>
+    </select>
+    <br>
+    <button onclick="addTask()">إضافة</button>
+    <br><br>
+    <button onclick="showTasks()">📋 عرض كل الواجبات</button>
+    <br><br>
+    <button onclick="logout()">تسجيل خروج</button>
+</div>
+
+<!-- Homework List Page -->
+<div id="listPage" class="page">
+    <div id="pointsDisplayList">💙 نقاطك: 0</div>
+    <h2>📚 Homework To Do List</h2>
+    <div id="taskList"></div>
+    <br>
+    <button onclick="goBack()">⬅ رجوع</button>
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let points = parseInt(localStorage.getItem("points")) || 0;
+updatePoints();
+
+/* تسجيل دخول */
+function login(){
+    let name = document.getElementById("username").value;
+    if(name.trim()=="") return;
+    document.getElementById("loginPage").style.display="none";
+    document.getElementById("addPage").style.display="block";
+}
+
+/* تسجيل خروج */
+function logout(){
+    document.getElementById("addPage").style.display="none";
+    document.getElementById("loginPage").style.display="block";
+}
+
+/* حفظ */
+function saveTasks(){
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+    localStorage.setItem("points", points);
+}
+
+/* إشعار */
+function showNotification(msg="✅ تم إضافة واجب"){
+    let note = document.getElementById("notification");
+    note.innerText = msg;
+    note.style.display="block";
+    setTimeout(()=>{ note.style.display="none"; },2000);
+}
+
+/* إضافة واجب */
+function addTask(){
+    let text = document.getElementById("taskInput").value;
+    let date = document.getElementById("dateInput").value;
+    let subject = document.getElementById("subjectInput").value;
+
+    if(text.trim()=="") return;
+
+    tasks.push({text,date,subject,done:false});
+    points +=5; // نقاط لإضافة الواجب
+    saveTasks();
+    updatePoints();
+    showNotification();
+
+    document.getElementById("taskInput").value="";
+}
+
+/* عرض الواجبات */
+function showTasks(){
+    document.getElementById("addPage").style.display="none";
+    document.getElementById("listPage").style.display="block";
+    renderTasks();
+}
+
+/* رجوع */
+function goBack(){
+    document.getElementById("listPage").style.display="none";
+    document.getElementById("addPage").style.display="block";
+    updatePoints();
+}
+
+/* انهاء واجب */
+function toggleDone(index){
+    tasks[index].done=!tasks[index].done;
+    if(tasks[index].done) points +=10; // نقاط لإنهاء الواجب
+    saveTasks();
+    updatePoints();
+    renderTasks();
+}
+
+/* حذف واجب */
+function deleteTask(index){
+    tasks.splice(index,1);
+    saveTasks();
+    renderTasks();
+}
+
+/* رسم الواجبات */
+function renderTasks(){
+    let list=document.getElementById("taskList");
+    list.innerHTML="";
+    tasks.forEach((task,index)=>{
+        let div=document.createElement("div");
+        div.className="green-box";
+        if(task.done) div.classList.add("done");
+
+        div.innerHTML=`
+            <h3>${task.text}</h3>
+            <p>📅 ${task.date}</p>
+            <p>📘 ${task.subject}</p>
+            <button onclick="toggleDone(${index})">✔</button>
+            <button onclick="deleteTask(${index})">حذف</button>
+        `;
+        list.appendChild(div);
+    });
+    updatePoints();
+}
+
+/* تحديث النقاط */
+function updatePoints(){
+    document.getElementById("pointsDisplay").innerText = `💙 نقاطك: ${points}`;
+    document.getElementById("pointsDisplayList").innerText = `💙 نقاطك: ${points}`;
+    if(points >= 100) showNotification("🎉 بطل الواجبات!");
+}
+</script>
+
+</body>
+</html>
